@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 - Requirements and settled decisions: [docs/spec.md](docs/spec.md). Rationale: `docs/adr/`. Terms: [GLOSSARY.md](GLOSSARY.md).
 - Review rules: [CODING_STANDARDS.md](CODING_STANDARDS.md).

@@ -5,3 +5,7 @@ __pycache__/
 dist/
 .pytest_cache/
 .ruff_cache/
+
+# Per-developer agent setup. The shared guide is AGENTS.md (+ .agents/).
+CLAUDE.md
+.claude/
