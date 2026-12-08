@@ -2,6 +2,10 @@
 
 >>> import xarray as xr
 >>> dt = xr.open_datatree("vis_2026-06-09_08_11_43.476804.hdf", engine="tart")
+
+The package exports :func:`~tart_msv4.backend.open_tart`, which opens the files of one observation as one
+DataTree, and :func:`~tart_msv4.schema.build_msv4_groups`, which assembles the MSv4 groups from arrays
+already in memory.
 """
 
 from typing import Any

@@ -48,8 +48,12 @@ class GridArray(BackendArray):
 class DerivedArray(GridArray):
     """A grid array computed on read by ``fn(t, b)``.
 
-    ``fn`` must be picklable (e.g. a ``functools.partial`` of a module-level function over small arrays), so
-    that Dask and Ray can ship the array to workers.
+    Args:
+        fn: Returns the ``(t.size, b.size, *trailing)`` block for 1-d time and baseline index arrays. It must
+            be picklable (e.g. a ``functools.partial`` of a module-level function over small arrays), so that
+            Dask and Ray can ship the array to workers.
+        shape: The full shape, ``(n_time, n_baseline, *trailing)``.
+        dtype: The dtype ``fn`` returns.
     """
 
     def __init__(self, fn: Callable[[np.ndarray, np.ndarray], np.ndarray], shape: tuple[int, ...], dtype: type):
@@ -64,17 +68,34 @@ class DerivedArray(GridArray):
 def table_rows(table: np.ndarray, row_index: np.ndarray, t: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Expand a small table to the grid: snapshot ``t`` takes row ``row_index[t]`` of ``table``.
 
-    ``table`` has shape ``(n_rows, n_baseline or 1, *trailing)``. A size-1 baseline axis is broadcast.
+    Args:
+        table: ``(n_rows, n_baseline or 1, *trailing)`` values. A size-1 baseline axis is broadcast.
+        row_index: ``(n_time,)`` row of ``table`` for each snapshot.
+        t: 1-d snapshot indices.
+        b: 1-d baseline indices.
+
+    Returns:
+        The ``(t.size, b.size, *trailing)`` block.
     """
     rows = table[row_index[t]]
     return rows[:, b] if rows.shape[1] > 1 else np.repeat(rows, b.size, axis=1)
 
 
 def expand_table(table: np.ndarray, row_index: np.ndarray, shape: tuple[int, ...]) -> indexing.LazilyIndexedArray:
-    """Return a lazy grid array of ``shape`` that expands ``table`` with :func:`table_rows` on read."""
+    """Return a lazy grid array of ``shape`` that expands ``table`` with :func:`table_rows` on read.
+
+    Args:
+        table: ``(n_rows, n_baseline or 1, *trailing)`` values.
+        row_index: ``(n_time,)`` row of ``table`` for each snapshot.
+        shape: The full shape, ``(n_time, n_baseline, *trailing)``.
+    """
     return lazy(DerivedArray(partial(table_rows, table, row_index), shape, table.dtype))
 
 
 def lazy(array: GridArray) -> indexing.LazilyIndexedArray:
-    """Wrap a grid array so that xarray indexes it lazily."""
+    """Return ``array`` wrapped so that xarray indexes it lazily.
+
+    Args:
+        array: The grid array to wrap.
+    """
     return indexing.LazilyIndexedArray(array)
