@@ -13,6 +13,14 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       # Every pre-commit hook (ruff, YAML/TOML/whitespace checks), so skipping hooks locally is caught here.
       - run: uv run --only-group dev pre-commit run --all-files --show-diff-on-failure
+      # Same build as Read the Docs: a warning (broken cross-reference, malformed docstring) fails it.
+      # Keep the uv sync flags and UV_PYTHON equal to .readthedocs.yaml's.
+      - name: Build the docs
+        env:
+          UV_PYTHON: "3.12"  # Read the Docs' Python, whatever the job's
+        run: |
+          uv sync --frozen --no-default-groups --group docs
+          uv run --no-sync sphinx-build -W --keep-going -b html docs docs/_build/html
 
   test:
     runs-on: ubuntu-latest

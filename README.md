@@ -5,6 +5,8 @@ Telescope) visibility HDF5 files as Measurement Set v4 (MSv4) `xarray.DataTree`s
 `xradio.schema.check.check_datatree`, and it follows the conventions of
 [xarray-ms](https://github.com/ratt-ru/xarray-ms).
 
+**Documentation:** <https://tart-msv4.readthedocs.io>
+
 The only runtime dependencies are numpy, xarray, h5py and pyerfa. It needs no astropy, no network and no
 dask (dask is supported when installed).
 
@@ -85,7 +87,7 @@ The keywords below work with both `xr.open_datatree` and `open_tart`:
 | antenna_xds | `ANTENNA_POSITION` | geocentric ITRS (m), from the first file's ENU positions on the exact WGS84 tangent plane |
 | | `ANTENNA_DISH_DIAMETER`, `ANTENNA_EFFECTIVE_DISH_DIAMETER`, `ANTENNA_RECEPTOR_ANGLE` | 0.025 m, 0.025 m, 0 rad |
 | field_and_source_base_xds | `FIELD_PHASE_CENTER_DIRECTION` | ICRS (ra, dec) in rad of the zenith at each snapshot, one field per snapshot |
-| gain_xds (**extension**) | `GAIN`, `GAIN_AMPLITUDE`, `GAIN_PHASE`, `ANTENNA_FLAG` | TART's per-file gain snapshot, **not** applied to VISIBILITY |
+| gain_xds (**extension**) | `GAIN`, `GAIN_AMPLITUDE`, `GAIN_PHASE`, `ANTENNA_FLAG` | TART's per-file calibration snapshot, **not** applied to VISIBILITY |
 | | `ANTENNA_POSITION_ENU` | each file's East/North/Up positions (m) |
 
 `gain_xds` has `type="extension:gain.tart_msv4"` and `tart_msv4_extension=True`. `check_datatree` skips it
@@ -125,7 +127,7 @@ with an `ExtensionTypeWarning`.
 ## Development
 
 ```bash
-uv sync                       # dev + test groups
+uv sync                       # dev, test and docs groups
 uv run ruff format . && uv run ruff check .
 uv run pytest                 # downloads the real-data bundle once into tests/data
 ```
@@ -133,6 +135,19 @@ uv run pytest                 # downloads the real-data bundle once into tests/d
 The real-data bundle is the kremetart test bundle (nine TART files and tart2ms reference MSs). Set
 `TART_MSV4_OFFLINE=1` to skip the download, or `TART_MSV4_DATA=<dir>` to use an existing copy. Tests marked
 `integration` skip without it. Domain terms are defined in [GLOSSARY.md](GLOSSARY.md).
+
+### Docs
+
+The docs are generated from this README, the docstrings and [GLOSSARY.md](GLOSSARY.md) by `docs/conf.py`. Build
+them as CI and Read the Docs do, or preview them with live reload at <http://127.0.0.1:8000>:
+
+```bash
+uv run sphinx-build -W --keep-going -b html docs docs/_build/html
+uv run --with sphinx-autobuild sphinx-autobuild docs docs/_build/html \
+  --watch src --watch README.md --watch GLOSSARY.md \
+  --ignore docs/index.md --ignore docs/readme.md --ignore docs/glossary.md --ignore docs/reference \
+  --re-ignore __pycache__
+```
 
 ### Pre-commit hooks
 

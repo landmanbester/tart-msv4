@@ -9,3 +9,10 @@ dist/
 # Per-developer agent setup. The shared guide is AGENTS.md (+ .agents/).
 CLAUDE.md
 .claude/
+
+# Written by docs/conf.py on every build (autodocs): not committed.
+docs/_build/
+docs/index.md
+docs/readme.md
+docs/glossary.md
+docs/reference/

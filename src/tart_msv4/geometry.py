@@ -2,8 +2,8 @@
 
 All functions are pure and vectorised over time. Times are float64 unix seconds (UTC). Without IERS data,
 UT1 - UTC is taken from the ``dut1`` argument (default 0 s). That approximation shifts right ascensions by
-about 15 arcsec per second of |UT1 - UTC| (|UT1 - UTC| < 0.9 s by definition). It is small compared with
-TART's resolution of about 7 degrees.
+about 15 arcsec per second of ``|UT1 - UTC|``, which is under 0.9 s by definition. That is small compared
+with TART's resolution of about 7 degrees.
 """
 
 import erfa
@@ -27,7 +27,12 @@ def geodetic_to_itrs(lat_deg: float, lon_deg: float, alt_m: float) -> np.ndarray
 
 
 def enu_rotation(lat_deg: float, lon_deg: float) -> np.ndarray:
-    """Return the ``(3, 3)`` matrix whose columns are the site's East, North and Up unit vectors in ITRS."""
+    """Return the ``(3, 3)`` matrix whose columns are the site's East, North and Up unit vectors in ITRS.
+
+    Args:
+        lat_deg: Geodetic latitude in degrees.
+        lon_deg: Longitude in degrees, east positive.
+    """
     lat, lon = np.radians(lat_deg), np.radians(lon_deg)
     return np.array(
         [
@@ -39,16 +44,35 @@ def enu_rotation(lat_deg: float, lon_deg: float) -> np.ndarray:
 
 
 def enu_to_itrs(enu: np.ndarray, lat_deg: float, lon_deg: float, alt_m: float) -> np.ndarray:
-    """Map ``(n, 3)`` local East/North/Up offsets (m) at a site to geocentric ITRS positions (m).
+    """Map local East/North/Up offsets at a site to geocentric ITRS positions.
 
     Uses the exact tangent plane at the WGS84 site position.
+
+    Args:
+        enu: ``(n, 3)`` East/North/Up offsets from the site, in metres.
+        lat_deg: Geodetic latitude in degrees.
+        lon_deg: Longitude in degrees, east positive.
+        alt_m: Height above the WGS84 ellipsoid in metres.
+
+    Returns:
+        ``(n, 3)`` ITRS positions in metres.
     """
     site = geodetic_to_itrs(lat_deg, lon_deg, alt_m)
     return site + np.asarray(enu, dtype=np.float64) @ enu_rotation(lat_deg, lon_deg).T
 
 
 def itrs_to_enu(itrs: np.ndarray, lat_deg: float, lon_deg: float, alt_m: float) -> np.ndarray:
-    """Invert :func:`enu_to_itrs`: ``(n, 3)`` ITRS positions (m) to local East/North/Up offsets (m)."""
+    """Map geocentric ITRS positions to local East/North/Up offsets at a site; inverts :func:`enu_to_itrs`.
+
+    Args:
+        itrs: ``(n, 3)`` ITRS positions in metres.
+        lat_deg: Geodetic latitude in degrees.
+        lon_deg: Longitude in degrees, east positive.
+        alt_m: Height above the WGS84 ellipsoid in metres.
+
+    Returns:
+        ``(n, 3)`` East/North/Up offsets from the site, in metres.
+    """
     site = geodetic_to_itrs(lat_deg, lon_deg, alt_m)
     return (np.asarray(itrs, dtype=np.float64) - site) @ enu_rotation(lat_deg, lon_deg)
 
@@ -104,7 +128,12 @@ def zenith_radec(
 
 
 def celestial_to_terrestrial(time: np.ndarray, dut1: float = 0.0) -> np.ndarray:
-    """Return the ``(n, 3, 3)`` IAU 2006/2000A GCRS-to-ITRS rotation at each time (polar motion neglected)."""
+    """Return the ``(n, 3, 3)`` IAU 2006/2000A GCRS-to-ITRS rotation at each time (polar motion neglected).
+
+    Args:
+        time: ``(n,)`` unix seconds (UTC).
+        dut1: UT1 - UTC in seconds.
+    """
     utc1, utc2 = _utc_two_part(time)
     tai1, tai2 = erfa.utctai(utc1, utc2)
     tt1, tt2 = erfa.taitt(tai1, tai2)
@@ -113,7 +142,12 @@ def celestial_to_terrestrial(time: np.ndarray, dut1: float = 0.0) -> np.ndarray:
 
 
 def uvw_basis(ra: np.ndarray, dec: np.ndarray) -> np.ndarray:
-    """Return ``(n, 3, 3)`` matrices whose rows are the celestial (u, v, w) unit vectors toward (ra, dec)."""
+    """Return ``(n, 3, 3)`` matrices whose rows are the celestial (u, v, w) unit vectors toward (ra, dec).
+
+    Args:
+        ra: ``(n,)`` right ascension in radians.
+        dec: ``(n,)`` declination in radians.
+    """
     sra, cra, sdec, cdec = np.sin(ra), np.cos(ra), np.sin(dec), np.cos(dec)
     zero = np.zeros_like(ra)
     return np.stack(
@@ -131,6 +165,15 @@ def uvw_rotation(time: np.ndarray, ra: np.ndarray, dec: np.ndarray, dut1: float 
 
     The vector is rotated from ITRS into the celestial frame at its time (Earth rotation plus precession and
     nutation), then projected onto the (u, v, w) basis of that time's phase centre.
+
+    Args:
+        time: ``(n_time,)`` unix seconds (UTC).
+        ra: ``(n_time,)`` phase-centre right ascension in radians.
+        dec: ``(n_time,)`` phase-centre declination in radians.
+        dut1: UT1 - UTC in seconds.
+
+    Returns:
+        ``(n_time, 3, 3)`` rotations; ``rot[i] @ v`` is the (u, v, w) of ITRS vector ``v`` at ``time[i]``.
     """
     # v_itrs = R @ v_gcrs, so the (u, v, w) components of an ITRS vector are basis @ R.T @ v_itrs.
     return uvw_basis(ra, dec) @ np.swapaxes(celestial_to_terrestrial(time, dut1), -1, -2)
